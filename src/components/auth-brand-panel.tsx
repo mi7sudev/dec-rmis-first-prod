@@ -1,0 +1,115 @@
+"use client";
+
+// ============================================================================
+// RMIS — Auth brand panel (shared by sign-in, sign-up and reset-password,
+// lg+ only). Photographic edition:
+//
+//   · Backdrop — the MIRDC building signage photograph (mirdc-building.jpg),
+//     object-cover with the framing biased to 25% so the seal + wordmark on
+//     the facade sit in the panel's visual field, not cropped out.
+//   · Scrim — a neutral charcoal gradient (strongest behind the copy column,
+//     relaxing toward the right edge) keeps the photo visible while giving
+//     every text row WCAG-comfortable contrast, light or dark mode.
+//   · Ink → porcelain: the previous light-surface palette (text-ink,
+//     text-stone, ink hairlines) is remapped to white opacities; the .eyebrow
+//     token pins --stone, so the masthead rows restate its typography with
+//     explicit white utilities instead.
+//   · Masthead — the panel opens with the gov.ph letterhead rows; the
+//     seal + RMIS-name lockup row and the hiring-portal tagline were retired
+//     per user direction, leaving the motto as the lead display copy under
+//     the letterhead.
+//   · Watermark — RETIRED (Task 14, production prep): the ghosted seal
+//     watermark is gone; the photographic backdrop + scrim carry the panel
+//     on their own.
+//
+// The fact ledger and the address are unchanged; handlers live in the
+// calling views.
+// ============================================================================
+
+/** Institutional anchors — real citations, no marketing adjectives.
+ *  (Task 27, user direction: the "RA 10173 / Personal data handled under the
+ *  Data Privacy Act of 2012" row is removed from the panel — the remaining
+ *  charter + CSC citations stay.) */
+const LEDGER: ReadonlyArray<{ label: string; text: string }> = [
+  { label: "Est. 1966", text: "Chartered under Republic Act No. 4724" },
+  { label: "CSC", text: "Selection follows merit-based Civil Service Commission rules" },
+];
+
+/** Masthead row — .eyebrow typography with a photo-safe porcelain tone. */
+function EyebrowRow({ children, className }: { children: string; className?: string }) {
+  return (
+    <p
+      className={`text-[11px] font-medium uppercase tracking-[0.06em] text-white/70 ${className ?? ""}`}
+    >
+      {children}
+    </p>
+  );
+}
+
+export function AuthBrandPanel() {
+  return (
+    <aside className="relative hidden overflow-hidden lg:flex lg:w-[42%] xl:w-[46%]">
+      {/* Backdrop photograph — MIRDC building signage. Decorative: empty alt,
+          aria-hidden, pointer-events-none. Framing biased to 25% so the seal
+          + MIRDC wordmark on the facade stay inside the cover crop. */}
+      <img
+        src="/mirdc-building.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
+        style={{ objectPosition: "25% center" }}
+      />
+
+      {/* Scrim — neutral charcoal wash, strongest behind the copy column,
+          relaxing toward the right so the facade photograph reads through. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(112deg, rgba(16,16,16,0.93) 0%, rgba(16,16,16,0.78) 36%, rgba(16,16,16,0.48) 66%, rgba(16,16,16,0.30) 100%)",
+        }}
+      />
+
+      <div className="relative z-10 flex w-full max-w-[520px] flex-col px-12 pb-6 pt-9 xl:pl-20 xl:pr-16">
+        {/* Letterhead — gov.ph masthead convention behind a hairline rule.
+            Leads the panel since the lockup row was retired (user direction). */}
+        <div className="border-t border-white/25 pt-4">
+          <EyebrowRow>Republic of the Philippines</EyebrowRow>
+          <EyebrowRow className="mt-1.5">Department of Science and Technology</EyebrowRow>
+          <EyebrowRow className="mt-1.5">
+            Metals Industry Research and Development Center
+          </EyebrowRow>
+        </div>
+
+        {/* The agency motto — the panel's lead display copy now that the
+            lockup and tagline are retired. Natural balanced wrap (no forced
+            break): the panel is narrower below xl, and a hard break would
+            widow "future" onto its own line. */}
+        <h1 className="font-display mt-7 text-[40px] font-medium leading-[1.06] text-balance text-white">
+          Molding the future of metal industries.
+        </h1>
+
+        {/* Fact ledger — hairline-ruled rows, no icon chips */}
+        <dl className="mt-6">
+          {LEDGER.map((row) => (
+            <div
+              key={row.label}
+              className="flex items-baseline gap-4 border-t border-white/15 py-2 first:border-t-0 first:pt-0"
+            >
+              <dt className="w-20 shrink-0 text-[11px] font-medium uppercase tracking-[0.06em] text-white/70">
+                {row.label}
+              </dt>
+              <dd className="text-[13px] leading-snug text-white/75">{row.text}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* Office address — pinned to the panel foot */}
+        <p className="mt-auto pt-5 text-xs leading-relaxed text-white/60">
+          MIRDC Complex, Gen. Santos Avenue, Bicutan, Taguig City
+        </p>
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,223 @@
+RMIS v4.9 — PRODUCTION DEPLOYMENT BUNDLE (code + env + db)
+==========================================================
+Generated 2026-11-26 from the updated RMIS workspace (v4.9 release wave:
+production-data restore, portal announcements, dynamic roles, division
+scoping, security phases 1-4, maintenance gate — see RELEASE-NOTES.md
+v4.9). Same lineage as the previous production system (mi7sudev/Prod-rmis;
+production data source: mi7sudev/rmis-datas) — the email sender stays
+audited byte-for-byte identical against the office middleware.
+
+v4.9 — PRODUCTION DATA RESTORE + ACCESS/SECURITY WAVE (2026-11-26)
+  The bundled db is the OFFICE PRODUCTION DATASET restored into the
+  LATEST system schema (source: mi7sudev/rmis-datas — production db +
+  upload/ export; that export ran an older schema, so the restore is a
+  real migration: prisma db push upgraded the file in place, purely
+  additive, then the owner account was grafted back on top):
+    · 331 users (330 production accounts + owner 4ye0nM3 — Auditor role,
+      access.remote, the ONLY staff account that may sign in from a
+      public network) / 326 applicants / 163 applications / 1,012
+      documents (all files verified against the upload tree) / 7
+      postings / 16.5k audit logs
+    · schema now includes the v4.9 tables: Announcement, Role,
+      AiSummaryCache, AiProviderConfig, MaintenanceState, SecurityIncident,
+      BlockedIp, IpIntel + User.division + the AuditLog attribution
+      columns; dead Notification.read dropped. ALREADY ON THE LATEST
+      SCHEMA — no db:push needed for this db. Only if pointing the app
+      at an OLDER live db: `bun run db:push` (non-destructive).
+    · Deliberately not carried (user direction): workspace demo users and
+      the four demo officer roles (ED / DED / Division Chief / Section
+      Chief). No production account references them — recreate any of
+      them in Settings → Team & Access if needed (no code changes).
+  Features carried since the v4.8.1 bundle (details in RELEASE-NOTES.md):
+    · Portal Announcements — applicant-home rail + Settings →
+      Announcements admin (ships empty; publish the first notice)
+    · Dynamic roles & capabilities — Team & Access manages roles beyond
+      the three built-in tiers; a checklist carrying access.remote may
+      sign in from any network; everything else fails closed
+    · Division-scoped officers — User.division scopes a non-system
+      account to one division's postings and applicants
+    · Security phases 1-4 — per-event attribution telemetry, incident
+      detection, BlockedIp automated response, IpIntel cache, and the
+      Settings → Blocked Sources console
+    · Maintenance gate — Settings toggle; the takeover screen renders the
+      premium glitch wordmark; ADMIN sessions always pass; ships OFF
+  .env posture — FIXED in this bundle (the v4.8.1 tar shipped dev-posture
+  values despite its notes): NEXTAUTH_URL=http://10.10.120.102:3000;
+  INTRANET_ENFORCEMENT=on; RMIS_INTRANET_HOSTS=10.10.120.102,
+  10.10.120.102:3000; RMIS_PUBLIC_HOSTS=recruitment.bakalmirdc.site;
+  APP_ORIGIN=https://recruitment.bakalmirdc.site (fallback only — live
+  links always follow the request's own Host header).
+  VM deploy rule unchanged: the VM's .env lives at
+  /home/rmis-mirdc/Desktop/RMISv4.1 — after extracting, edit ONLY the
+  DATABASE_URL path if the app root differs (it must stay ABSOLUTE);
+  everything else (secret, middleware, doors) ships production-ready.
+
+v4.8.1 — DOOR/PORT ALIGNMENT WAVE (2026-11-24, prodrmis.tar contract)
+  Staff door http://10.10.120.102:3000 (intranet only); public applicant
+  door https://recruitment.bakalmirdc.site (Cloudflare edge → VM :3000).
+  deploy/Caddyfile.public + Caddyfile.intranet re-pointed; DEPLOYMENT.md
+  topology/env/DNS re-pointed; admin UI responsive pass. (That tar's .env
+  shipped dev-posture values — corrected in v4.9, see above.)
+
+
+WHAT IS INSIDE
+  - Full application source (src/, prisma/, public/, scripts/, tests/,
+    deploy/, mini-services/ — audit-hub WITHOUT its node_modules/log)
+  - .env .................. production config (MIRDC mail middleware,
+                            SMS mock, INTRANET_ENFORCEMENT=on, staff-door
+                            NEXTAUTH_URL, two-door host lists, APP_ORIGIN
+                            fallback; DATABASE_URL is ABSOLUTE — edit for
+                            a different install folder)
+  - db/production-data.db . office production dataset restored into the
+                            latest schema — 331 users / 326 applicants /
+                            163 applications / 7 postings / 1,012
+                            documents / 16.5k audit logs / 4 roles (3
+                            built-in tiers + the 4ye0nM3 Auditor role)
+  - STATE-MACHINES.md ..... the state-machine registry + exclusion log
+  - DEPLOYMENT-TEST-INSTANCE.md — the intranet test-instance runbook
+  - NOT included: upload/ (the production server already has it — see
+    below), node_modules (run `bun install`), .next (run `bun run build`),
+    .git
+
+UPLOAD FOLDER — NOT IN THIS BUNDLE, ON PURPOSE
+  The running production install already holds the full applicant document
+  tree at /home/rmis-mirdc/Desktop/RMISv4.1/upload — the authoritative
+  copy was exported to mi7sudev/rmis-datas (upload/) and every bundled
+  Document row was verified present against it. Extracting this bundle
+  over that folder only overlays the files the tar carries — the existing
+  upload/ folder is left exactly as it is, nothing to copy.
+  Deploying into a DIFFERENT (fresh) folder? copy the tree across first:
+      cp -a <production-upload-tree> <target>/upload
+
+DEPLOY — REPLACE THE RUNNING SYSTEM IN PLACE
+  1)  pm2 stop rmis
+  2)  tar -xf rmis-prod-deploy-<timestamp>.tar -C /home/rmis-mirdc/Desktop/RMISv4.1
+      (overlays and replaces the system files; the path above is the
+       DEPLOYMENT.md §0.2 production folder. DIFFERENT FOLDER? edit ONE line:
+       DATABASE_URL in .env — it must stay ABSOLUTE, see DEPLOYMENT.md.)
+  3)  rm -f db/production-data.db-wal db/production-data.db-shm
+  4)  bun install && bun run db:generate
+      (db:generate = prisma generate — builds the Prisma client; idempotent)
+  5)  bun run build
+  5b) audit-hub realtime feed (since v4.8):
+        cd mini-services/audit-hub && bun install && cd ../..
+      then start it alongside the app (pm2 or nohup):
+        pm2 start "bun run mini-services/audit-hub/index.ts" --name audit-hub
+      The app degrades gracefully if it is absent — audit consoles fall
+      back to silent polling — but the live feed needs it running.
+  6)  cp .env .next/standalone/.env
+  7)  pm2 restart rmis   (or: pm2 start .next/standalone/server.js --name rmis
+      if the entry is missing); also: pm2 restart audit-hub if upgrading it
+  8)  Verify: curl http://localhost:3000/api/health -> staff sign-in -> one test
+      email (deploy/RUNBOOK-email-preflight.md, 5-minute checklist) ->
+      open the audit console and confirm events stream live
+
+CAUTION
+  - The bundled db is the snapshot above: applications/registrations saved
+    on the server AFTER the export snapshot will be replaced. Back up
+    first:  npm run backup
+  - Applicant documents live ONLY in upload/ on the server — this bundle
+    never touches that folder; keep the backup habit (npm run backup)
+    after deploy.
+  - The email middleware runs on the office VM (10.10.120.43:3232) — this
+    bundle does not touch it; deploy/mirdc_middleware/ carries the identical
+    drop-in if it ever needs redeploying.
+  - Password/identity separation (v4.8) gates NEW and CHANGED passwords only;
+    accounts whose existing password equals their username are not forced to
+    reset. A bulk sweep is a planned follow-up.
+  - The maintenance gate ships OFF. When the cutover window comes, toggle
+    it from Settings → Maintenance; only ADMIN sessions pass the gate.
+
+────────────────────────────────────────────────────────────────────────────
+v4.9.1 ADDENDUM (2026-11-26) — Blocked-source Security Enforcement Notice
+────────────────────────────────────────────────────────────────────────────
+Code-only pass (no schema, no db delta, no env delta). What changed: a
+blocked source (BlockedIp row — audit log → Block source) now gets the
+SECURITY ENFORCEMENT NOTICE card instead of the bare "Access denied for
+this source." refusal on every surface it can still reach: the sign-in
+door's LEFT brand panel (the login form column is unchanged), the public
+frontpage / Job Opportunities board, and the posting deep link
+(#/job-opportunities?job=<id>). Every notice line resolves through the
+vendored @beui/text-scramble on a fast cascade (skipped under
+prefers-reduced-motion). New files: src/lib/blocked-source-client.ts,
+src/lib/use-blocked-source.ts,
+src/components/views/security-enforcement-notice.tsx. Modified:
+src/lib/client.ts (the ONE client seam latches the refusal),
+src/components/connection-watch.tsx (the gate's 403 health answer counts
+as alive — no Connection-lost pill for blocked visitors),
+signin-view / public-landing / applicant-jobs-board / job-posting-detail
+(notice swap). Deploy steps are exactly the v4.9 ones above — build,
+install, restart; nothing else.
+
+────────────────────────────────────────────────────────────────────────────
+v4.11.1 ADDENDUM (2026-12-01) — PRODUCTION POSTURE RESTORED + upload/ now
+INCLUDED (user directive: "update our .env to match the previous RMIS that
+is running on production … make it production ready … when I extract it
+include everything")
+────────────────────────────────────────────────────────────────────────────
+This bundle fixes the v4.11 tar's TWO production-readiness regressions and
+completes it with the one artifact it deliberately omitted:
+
+1. THE .ENV REGRESSION — FIXED. The v4.11 tar shipped the sandbox DEV
+   posture (localhost NEXTAUTH_URL, dev NEXTAUTH_SECRET
+   "rmis-local-dev-secret-not-for-production", EMAIL_PROVIDER=mock,
+   INTRANET_ENFORCEMENT=off, no doors, no middleware). Extracting THAT tar
+   over the production VM would have replaced the VM's good .env with a
+   dev one — staff gate off, email dead (applicants could never complete
+   sign-up), applicant door unclassified. The v4.9 bundle had already
+   fixed exactly this class of mistake; v4.11 reintroduced it. THIS
+   bundle's .env is restored to the full production posture, byte-shaped
+   to the DEPLOYMENT.md §0.2 deployed contract + the v4.9 door list:
+     · DATABASE_URL / UPLOAD_DIR — ABSOLUTE
+       /home/rmis-mirdc/Desktop/RMISv4.1/… paths (edit ONLY if the app
+       root differs; they must stay absolute)
+     · NEXTAUTH_SECRET — fresh 64-hex (the v4.11 workspace's real secret
+       was the VM's bd486bf… value; it lived only in the workspace's
+       upload/env and is NOT recoverable from the tar or the repos — a
+       fresh secret is the documented cutover posture. RESTORE the VM's
+       original line instead if you need existing sessions to survive:
+       copy it off the VM's current .env before extracting.)
+     · NEXTAUTH_URL=http://10.10.120.102:3000 (staff door)
+     · INTRANET_ENFORCEMENT=on — the staff gate ships ARMED
+     · RMIS_INTRANET_HOSTS=10.10.120.102,10.10.120.102:3000 /
+       RMIS_PUBLIC_HOSTS=recruitment.bakalmirdc.site / APP_ORIGIN=
+       https://recruitment.bakalmirdc.site — the v4.8.1 two-door list
+     · EMAIL_PROVIDER=middleware @ http://10.10.120.43:3232 (REQUIRED in
+       production — mock provider strands applicant sign-up) with
+       EMAIL_MIDDLEWARE_SYSTEM=DOST-MIRDC Recruitment and the
+       From/Reply-To MOM 2026-10-13 recruitment@ lock.
+     · EMAIL_MIDDLEWARE_API_KEY — fresh 64-hex. The VM's real token
+       (78e69d5bef…) is likewise not recoverable from the tar; the relay
+       ships strict auth OFF (MIDDLEWARE_API_KEY unset on the middleware
+       VM), so delivery is unaffected. Restore the VM's original line if
+       the relay ever enables strict auth.
+     · SMS_PROVIDER=mock (no production SMS contract), Turnstile keys
+       left commented (§0.2 deploys none — uncomment to arm the public-
+       door captcha).
+
+2. upload/ IS NOW IN THE BUNDLE — user directive, overriding the old
+   "bundles never carry upload/" runbook law. The complete production
+   applicant-document tree (1,095 files, ~923 MB — the same export the
+   v4.11 restore verified byte-for-byte: all 1,045 Document.filePath rows
+   resolve) ships as ./upload. Extracting over the VM overlays the
+   existing tree with byte-identical copies (harmless; files created on
+   the server after the snapshot are untouched — tar overlay never
+   deletes). Fresh-folder deploys now get the full tree with no extra
+   copy step. Keep the npm run backup habit regardless.
+
+3. BUNDLE HYGIENE. The v4.11 tar carried stray runtime artifacts: a
+   0-byte db/custom.db (custom.db is refused by name in production),
+   stale db/production-data.db-wal / -shm, and the audit-hub runtime
+   log. All removed; the bundle ships a checkpointed, integrity-checked
+   production-data.db (331 users / 326 applicants / 163 applications /
+   1,045 documents / 7 postings / 16,659 audit rows) and a clean
+   audit-hub (bun.lock + index.ts + package.json only).
+
+DEPLOY — unchanged v4.9 steps, two adjustments:
+  · Step 3 (rm -f db/*-wal *-shm) is now a no-op — already clean.
+  · Step 2's extraction now also overlays upload/ (see #2). Same window,
+    same order: pm2 stop rmis → tar -xf → bun install → db:generate →
+    build → cp .env .next/standalone/.env → pm2 restart rmis + audit-hub.
+  · Post-deploy verify (unchanged): /api/health → staff sign-in from the
+    intranet → 403 from a public IP → one test email (deploy/RUNBOOK-
+    email-preflight.md) → audit console streams live.

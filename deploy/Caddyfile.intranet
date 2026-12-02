@@ -1,0 +1,38 @@
+# ============================================================================
+# RMIS — STAFF door (ADMIN / EVALUATOR / officers, office LAN only)
+#
+# PRIMARY STAFF DOOR (as built — DEPLOYMENT.md §0.3): the app ITSELF listens
+# on 0.0.0.0:3000 and staff reach it directly at
+#
+#     http://10.10.120.102:3000
+#
+# No proxy in front — a direct hit carries the workstation's real source IP,
+# which is exactly what the intranet gate classifies (private 10.x → trusted;
+# INTRANET_ENFORCEMENT=on refuses public-IP staff sign-ins, with the single
+# access.remote exception for the owner's 4ye0nM3 account). RMIS_INTRANET_HOSTS
+# in .env lists "10.10.120.102:3000" so even a proxied request addressed to
+# this host is classified as the staff door.
+#
+# OPTIONAL CONVENIENCE DOOR (this file): a Caddy listener on the VM's LAN
+# interface at plain http://10.10.120.102:80 that proxies to the same :3000.
+# Staff may browse without typing the port. Same anti-spoofing contract as
+# the public door: OVERWRITE X-Forwarded-For with the socket IP so the app's
+# last-entry classification always sees the true client address.
+# Never bind a public IP here — this door is LAN-only by design.
+# ============================================================================
+
+http://10.10.120.102:80 {
+	reverse_proxy 127.0.0.1:3000 {
+		header_up Host {host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	# Applicant document uploads (PDS, certificates — up to 10 MB files)
+	request_body {
+		max_size 12MB
+	}
+
+	encode gzip
+}

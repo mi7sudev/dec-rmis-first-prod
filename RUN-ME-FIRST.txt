@@ -1,0 +1,60 @@
+RMIS v4.9 — Recruitment Management Information System (DOST-MIRDC)
+Production deployment bundle — code + env + db (2026-11-26)
+=====================================================
+
+WHAT'S INSIDE
+- Full source (src/, prisma/, public/, scripts/, tests/, deploy/,
+  mini-services/ — audit-hub without its node_modules/log)
+- .env — PRODUCTION posture (staff door http://10.10.120.102:3000,
+  INTRANET_ENFORCEMENT=on, MIRDC mail middleware, SMS mock). DATABASE_URL
+  is ABSOLUTE — edit that ONE line if the app root differs.
+- db/production-data.db — the office production dataset restored into the
+  LATEST schema: 331 users / 326 applicants / 163 applications / 7
+  postings / 1,012 documents / 16.5k audit logs / 4 roles. Included, so
+  the data is exactly as shipped (no db:push needed for THIS db; only run
+  `bun run db:push` if you point the app at an OLDER live db).
+- DEPLOYMENT.md — full deployment/run documentation
+- DEPLOY-NOTES.txt — bundle manifest + deploy steps (read this second)
+- AGENTS.md — project conventions + email-system freeze rules
+- RELEASE-NOTES.md, GLOSSARY.md, db-schema.txt, STATE-MACHINES.md
+
+NOT INCLUDED (on purpose)
+- upload/ — the production server already holds the full applicant
+  document tree (exported to mi7sudev/rmis-datas). Extracting this bundle
+  over the live install never touches it. Fresh host? copy the tree to
+  ./upload first.
+- node_modules and .next — run the QUICK START / DEPLOY steps below.
+
+QUICK START (Bun)
+  bun install
+  bun run db:generate
+  bun run build
+  cp .env .next/standalone/.env
+  node .next/standalone/server.js     # production start (PORT env if needed)
+
+QUICK START (dev / test instance)
+  bun install
+  bun run dev          # http://localhost:3000
+  (dev posture wants INTRANET_ENFORCEMENT=off + NEXTAUTH_URL=localhost —
+   flip those two lines back for local testing, then restore before prod)
+
+ACCOUNTS
+  This bundle carries the PRODUCTION dataset — there is no demo password
+  roster. Staff sign in with their existing office credentials; the owner
+  account is 4ye 0nM3 (@4ye0nM3 / sun.shine692@passmail.com, "Auditor"
+  role, may sign in from any network via access.remote). New applicant
+  accounts self-register (email OTP). Roles are managed in
+  Settings → Team & Access — creating a role needs no code changes.
+
+FIRST-RUN CHECKS (5 minutes)
+  curl http://localhost:3000/api/health
+  Sign in from the intranet staff door; open Settings → Team & Access
+  (4 roles), Settings → Audit Log (live feed — start mini-services/
+  audit-hub for realtime, see DEPLOY-NOTES step 5b), Jobs (7 postings).
+  The public board shows "no open positions" until a posting's deadline
+  is current — the 7 shipped postings expired Oct 2, 2026; publish fresh
+  ones from Jobs → Create Job.
+
+RE-SEED FROM SCRATCH (optional — WIPES the db)
+  bun run db:push
+  bunx tsx prisma/seed.ts

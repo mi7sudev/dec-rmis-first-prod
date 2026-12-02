@@ -1,0 +1,1568 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================================
+   RMIS — ENTERPRISE MINIMAL design system (strict grayscale + one accent).
+   The professional baseline: a neutral zinc grayscale carries every surface
+   and every stroke of copy; the single RMIS Electric Blue accent (#1591dc
+   graphics / #0b6fa8 readable ink) is rationed to what MEANS something —
+   primary actions, links, focus, the active nav indicator, section ticks.
+   Flat hairline surfaces everywhere: cards are white with a 1px border, no
+   float shadows, no decorative washes, no waves, no gradient chrome. One
+   typeface (Manrope), one heading voice (weight 600, static — never
+   animated), one control radius (8px) with capsules reserved for status
+   pills, chips and avatars only.
+
+    PALETTE: the OLD RMIS institutional canvas is back (user directive
+   2026-11-26) — a gradient blue wash (`.workspace-canvas` around the
+   #eef4fb MERMS workspace value) behind every shell, with the ported
+   WavesBackdrop SVG sweeping the lower edge; cards stay Paper White
+   #ffffff. Neutral ink #101013 (body + display), Electric Blue #1591DC
+   (brand-500, GRAPHICS role) with brand-600 #0b6fa8 for anything carrying
+   text (UI review 2026-10-20 · F1).
+
+   COLOR-THEME AUDIT (user directive 2026-11-28 — "audit the entire system
+   and be consistent across the entire coloring"): the leftover zinc-gray
+   neutral family (#fafafa fog · #f4f4f5 cloud · #e4e4e7 hairlines) was the
+   one off-voice in an otherwise institutional-blue identity — warm purple-
+   gray containers on a cool blue canvas. The whole neutral ECOSYSTEM is
+   re-tuned ONE hue step into the institutional family (same lightness
+   ladder, so every contrast ratio carries over):
+     surfaces  fog #f7fafd · cloud #e9f1f9 · wash #edf3f9 (sky-tinted wells)
+     hairlines border/divider/hairline #e0e8f2 · input #c7d5e6
+     neutral   ink #475569 on bg #eaf1f8 (the status "neutral" pill)
+     muted ink pebble/body-gray #666c75 (5.3:1 white · 4.8:1 cloud — AA both)
+     ash       #6e7480 placeholder/disabled (4.7:1 white — placeholder AA)
+   The dark theme follows the same slate sweep (cool graphite-blue night
+   surfaces) so both themes share one hue family with the brand. Status
+   system (ok/warn/bad/info/neutral) stays functional — semantics are not
+   decoration. Data-viz keeps a muted series for chart legibility only.
+
+   TYPOGRAPHY: one typeface — Inter (the spec's first-listed Sequel Sans
+   substitute) — weights 400/450/500 ONLY (never 600+; hierarchy comes from
+   size and tight leading, not boldness). THE LADDER IS EIGHT STEPS (UI review
+   2026-10-20 · F2): 11 label (caps only) · 12 caption · 13 meta · 15 ui ·
+   16 body · 18 card-heading · 24 display (page title) · 32 view-display.
+   No size below 12px unless it is an uppercase label; never more than three
+   sizes on one surface. Never hand-roll a `text-[Npx]` — pick a step.
+
+   RADII: the FOUR-ROLE contract — surface 12px (cards, dialogs), control
+   8px (`--radius-control`: inputs, buttons, selects, search fields),
+   capsule 9999px (status pills, filter chips, avatars ONLY), micro 4px
+   (tooltips, ticks). SHADOWS: flat by default — a card separates from the
+   canvas with its hairline border; the only elevation left is a quiet
+   neutral blur for TRANSIENT layers (menus, popovers, tooltips, dialogs).
+   No drop shadows on text or buttons. Layout: 1200px public page max-width,
+   1600px workspace grid, 4px base unit, calm density.
+   ========================================================================== */
+
+:root {
+  /* Dialog palette (preserved names, values are the grayscale retune) */
+  --tangerine-tag: #1591dc; /* RMIS Electric Blue (name kept for call sites) */
+  --midnight-ink: #101013; /* neutral near-black display ink */
+  --graphite: #52525b; /* zinc-600 */
+  --deep-slate: #3f3f46; /* zinc-700 */
+  --carbon: #18181b; /* zinc-900 charcoal */
+  --stone: #52525b; /* secondary copy — 7.1:1 on white (WCAG AA) */
+  --pebble: #666c75; /* muted copy — 5.3:1 on white · 4.8:1 on cloud (WCAG AA) */
+  --ash: #6e7480; /* placeholder/disabled — 4.7:1 on white (placeholder AA) */
+  --fog: #f7fafd; /* subtle well — sky-tinted */
+  --snow: #ffffff;
+  --cloud: #e9f1f9; /* porcelain-blue card surface — the tinted container voice
+                       (2026-11-28 audit: was zinc #f4f4f5); named so surfaces
+                       (.dlg-card, bg-cloud) follow dark mode */
+  --body-gray: #666c75;
+  --dusty-rose: #a8432f; /* required-field asterisk — functional red */
+  --divider: #e0e8f2; /* cool institutional hairline (was zinc-200) */
+
+  /* Accent-tinted washes — the ONE chroma family (used for active states,
+     inputs and the rail's active item). Everything else is grayscale. */
+  --wash: #edf3f9; /* neutral hover wash — sky-tinted (was zinc) */
+  --accent-wash: #e9f3fb; /* pale accent surface — active nav, selected rows */
+  --brand-tint: rgba(21, 145, 220, 0.05); /* tinted input wash */
+  --brand-glass: rgba(21, 145, 220, 0.1); /* accent border wash */
+
+  /* Light rail — flat white sidebar, hairline border, ink text */
+  --rail-bg-top: #ffffff;
+  --rail-bg-bottom: #ffffff;
+  --rail-border: #e0e8f2;
+  --rail-text: #52525b;
+  --rail-text-dim: #666c75;
+  --rail-active-bg: #e9f3fb;
+  --rail-hover-bg: #edf3f9;
+
+  /* Functional status system (softened Bevel tints) */
+  --ok: #1f7a3d;
+  --ok-bg: #e8f5ea;
+  --warn: #8a5f00; /* 5.1:1 on warn-bg (WCAG AA) */
+  --warn-bg: #fbf3dd;
+  --bad: #a8432f; /* 5.3:1 on bad-bg (WCAG AA) */
+  --bad-bg: #fdeeea;
+  --info: #0b6fa8; /* the accent's readable ink, 5.45:1 on info-bg (WCAG AA) */
+  --info-bg: #e9f3fb;
+  --neutral: #475569; /* cool slate ink — 6.7:1 on neutral-bg (WCAG AA) */
+  --neutral-bg: #eaf1f8;
+
+  /* Data-viz series — lead series carries the brand blue */
+  --viz-1: #1591dc; /* RMIS Electric Blue */
+  --viz-2: #2f9e57; /* Recovery Green — F8: was #31ce01, which measured 2.11:1
+                       on white and failed the 3:1 every chart mark owes its
+                       canvas. 3.42:1, same family as --ok, still distinct
+                       from the gold / lilac / coral series beside it. */
+  --viz-3: #ffca00; /* Signal Gold */
+  --viz-4: #b9a6ff; /* Sleep Lilac */
+  --viz-5: #ffab94; /* Coral Signal */
+
+  /* ── Brand role split (UI review 2026-10-20 · F1) ─────────────────────────
+     ONE hue, TWO jobs. #1591dc carrying white text measures 3.43:1 — below AA
+     for every button label and link in the product (its own hover shade
+     #0e7abf measures 4.61, so only the RESTING state failed). The hue is
+     untouched; the role is split by lightness:
+
+       brand-500 #1591dc  GRAPHICS ONLY — focus rings, the rail indicator,
+                          stage dots, chart series 1, illustration. Never text.
+       brand-600 #0b6fa8  Anything that must be READ — filled CTAs, links,
+                          inline emphasis, icon inks. 5.45:1 on white.
+       brand-700 #0a6295  The hover/pressed step under brand-600. 6.57:1.
+
+     Light theme = deep fill + white ink. Dark theme inverts the ink instead of
+     the fill (see the .dark block): bright fill + near-black ink, 5.04:1. */
+  --brand-50: #e9f5fc; /* Sky Wash — unchanged */
+  --brand-500: #1591dc; /* RMIS Electric Blue — the legacy brand, graphics role */
+  --brand-600: #0b6fa8; /* text + fill role */
+  --brand-700: #0a6295; /* hover/pressed */
+
+  /* shadcn token bridge */
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: var(--brand-600); /* CTA fill — carries text at 5.45:1 */
+  --primary-hover: var(--brand-700); /* the one darker brand step */
+  --primary-foreground: #ffffff; /* white ink on the brand-600 fill */
+  --secondary: #edf3f9;
+  --secondary-foreground: #18181b;
+  --muted: #edf3f9;
+  --muted-foreground: var(--body-gray);
+  --accent: #edf3f9;
+  --accent-foreground: #18181b;
+  --destructive: #b4533f;
+  --destructive-foreground: #ffffff;
+  --border: #e0e8f2;
+  --input: #c7d5e6;
+  --ring: var(--brand-500); /* focus is a GRAPHIC role — the bright blue stays (3.43 ≥ 3:1 UI) */
+  --chart-1: #1591dc;
+  --chart-2: #2f9e57; /* F8: passes 3:1 on white */
+  --chart-3: #ffca00;
+  --chart-4: #b9a6ff;
+  --chart-5: #ffab94;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: var(--brand-600);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #edf3f9;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e0e8f2;
+  --sidebar-ring: var(--brand-500);
+  --radius: 0.25rem;
+
+  /* ── Radius contract — ONE control radius ─────────────────────────────────
+     THE contract, in one place:
+       surface  12px  cards, panels, dialogs, hero bands
+       control   8px  EVERY control: search fields, CTAs, inputs, selects,
+                      rail items, buttons — one value, zero drift
+       micro     4px  tooltips, ticks, kbd
+       capsule  9999  status pills, filter chips, avatars, tag badges ONLY
+     Capsules on a button or input read as consumer chat UI — controls are
+     crisp 8px rectangles; capsules stay reserved for state, never actions. */
+  --radius-control: 8px;
+
+  /* Institutional chrome — the OLD RMIS canvas is restored (user directive
+     2026-11-26): pale institutional blue wash on every shell (the MERMS
+     event-system #eef4fb the workspace wore before the grayscale retune);
+     the mobile command bar rides the same wash. Hairlines stay zinc; the
+     tick carries the single accent. The NAVY RAIL is back too (user QA
+     2026-11-26: the previous sidebar bg color must survive the retune) —
+     the deep institutional #082d50 surface with its #041c33 hairline. */
+  --navy: #082d50;
+  --navy-border: #041c33;
+  /* Replica canvas base (user directive 2026-11-30): the reference mock's
+     pale institutional blue — the flat value under .workspace-canvas's
+     layered gradient and the wash every rail fade blends into. */
+  --workspace: #eaf1fb;
+  --commandbar: #eef4fb;
+  --hairline: #e0e8f2;
+  --inst-ink: #18181b;
+  --inst-ink-2: #666c75;
+  --tick: #1591dc;
+  --section-ink: #18181b;
+  --nav-active-gradient: linear-gradient(90deg, #1591dc, #1591dc); /* flat accent (gradient chrome retired) */
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-900);
+  --info-foreground: var(--color-violet-900);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-900);
+  --invert: var(--color-zinc-900);
+  --invert-foreground: var(--color-zinc-50);
+}
+
+/* ── Dark mode — "Bevel Night" (Task 35) ──────────────────────────────────
+   The same Bevel geometry on a deep cool-graphite canvas. ONLY TOKENS flip:
+   every utility and custom class that consumes the variables (bg-background,
+   bg-card, bg-fog, bg-cloud, text-ink, border-border, .dlg-card, .rail,
+   status pills, …) follows automatically — no component edits. The RMIS
+   Electric Blue primary stays the one brand constant, and metric/data-viz
+   accents keep their hues (they are small indicators, never surfaces).
+   Declared AFTER :root so, on <html class="dark">, these win the equal-
+   specificity cascade. layout.tsx applies the class pre-paint (no FOUC). */
+.dark {
+  color-scheme: dark;
+
+  /* Dialog palette (preserved names) — ink becomes moonlight, "snow/fog"
+     surfaces become raised/subtle dark cards. 2026-11-28 audit: the night
+     neutrals take the same slate sweep (cool graphite-blue, was zinc) so
+     both themes share one hue family with the brand. */
+  --tangerine-tag: #1591dc;
+  --midnight-ink: #ececee;
+  --graphite: #c6c6cd;
+  --deep-slate: #d4d4d8;
+  --carbon: #101013;
+  --stone: #a1a1aa;
+  --pebble: #8b93a1;
+  --ash: #8a92a3;
+  --fog: #161a21;
+  --snow: #232a34; /* raised card — visibly lighter than the cloud tile */
+  --cloud: #1c232d;
+  --body-gray: #a1a1aa;
+  --dusty-rose: #f08573;
+  --divider: #2b3543;
+
+  /* Accent surfaces — night equivalents */
+  --wash: #1f2631;
+  --accent-wash: #10202e;
+  --brand-tint: rgba(21, 145, 220, 0.08);
+  --brand-glass: rgba(21, 145, 220, 0.16);
+
+  /* Light rail → night rail */
+  --rail-bg-top: #161b22;
+  --rail-bg-bottom: #12161d;
+  --rail-border: #2b3543;
+  --rail-text: #a2b1c5;
+  --rail-text-dim: #8c9bb0;
+  --rail-active-bg: #1c2c3a;
+  --rail-hover-bg: #252e3a;
+
+  /* Institutional chrome — night edition: the navy rail keeps its deep
+     institutional blue after dark (#0a2239), the tick and section ink
+     lighten for contrast. */
+  --navy: #0a2239;
+  --navy-border: #041c33;
+  --workspace: #12161e;
+  --commandbar: #1a212b;
+  --hairline: #2b3543;
+  --inst-ink: #ececee;
+  --inst-ink-2: #a1a1aa;
+  --tick: #4db2e8;
+  --section-ink: #ececee;
+  --nav-active-gradient: linear-gradient(90deg, #1591dc, #1591dc);
+
+  /* Functional status system — dark-friendly tints (AA on their bgs) */
+  --ok: #58d473;
+  --ok-bg: #12271a;
+  --warn: #f5c04a;
+  --warn-bg: #2b230f;
+  --bad: #f08573;
+  --bad-bg: #33180f;
+  --info: #6db8ef;
+  --info-bg: #0f2536;
+  --neutral: #a5b4c9;
+  --neutral-bg: #27303e;
+
+  /* ── Brand roles, night edition (UI review 2026-10-20 · F1) ──────────────
+     The fill stays BRIGHT and the INK inverts: white on #1591dc is 3.43:1,
+     but near-black on it is 5.04:1 — and a bright fill is what actually reads
+     against a graphite canvas (a #0b6fa8 fill would sit at 3.38:1 against the
+     page). The TEXT role lightens instead, because brand-600 as ink on a dark
+     surface drops to 3.09:1. */
+  --brand-600: #63b4ea; /* text role on dark surfaces */
+  --brand-700: #8ccbf2; /* text-role hover */
+
+  /* shadcn token bridge */
+  --background: #12161e;
+  --foreground: #ececee;
+  --card: #1c232d;
+  --popover: #242c37;
+  --popover-foreground: #ececee;
+  --primary: var(--brand-500); /* bright fill — the one brand constant */
+  --primary-hover: #1a9fe4;
+  --primary-foreground: #08222f; /* dark ink on the bright fill — 5.04:1 */
+  --secondary: #252e3a;
+  --secondary-foreground: #ececee;
+  --muted: #252e3a;
+  --muted-foreground: var(--body-gray);
+  --accent: #252e3a;
+  --accent-foreground: #ececee;
+  --destructive: #e07b6a;
+  --destructive-foreground: #ffffff;
+  --border: #2b3543;
+  --input: #3c495b;
+  --ring: var(--brand-500);
+  --chart-1: #1591dc;
+  --chart-2: #2f9e57; /* F8: passes 3:1 on white */
+  --chart-3: #ffca00;
+  --chart-4: #b9a6ff;
+  --chart-5: #ffab94;
+  --sidebar: #1c232d;
+  --sidebar-foreground: #ececee;
+  --sidebar-primary: var(--brand-500);
+  --sidebar-primary-foreground: #08222f;
+  --sidebar-accent: #252e3a;
+  --sidebar-accent-foreground: #ececee;
+  --sidebar-border: #2b3543;
+  --sidebar-ring: var(--brand-500);
+  --success: var(--color-emerald-500);
+  --success-foreground: var(--color-emerald-600);
+  --info-foreground: var(--color-violet-600);
+  --warning: var(--color-yellow-500);
+  --warning-foreground: var(--color-yellow-600);
+  --invert: var(--color-zinc-700);
+  --invert-foreground: var(--color-zinc-50);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* ONE typeface: Manrope (the MIRDC event-system voice — geometric
+     grotesque, 400–700) leads the stack everywhere — system faces are
+     fallbacks only, so the voice never splits per platform. Theme parity
+     directive: RMIS wears the same editorial voice as MERMS. */
+  --font-sans: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+
+  /* ── Institutional chrome (grayscale retune) ─────────────────────────────
+     Enterprise shell: white command bar, pale neutral workspace, zinc
+     hairlines, accent ticks. One accent voice across light and night. */
+  --color-navy: var(--navy);
+  --color-navy-border: var(--navy-border);
+  --color-workspace: var(--workspace);
+  --color-commandbar: var(--commandbar);
+  --color-hairline: var(--hairline);
+  --color-inst-ink: var(--inst-ink);
+  --color-inst-ink-2: var(--inst-ink-2);
+  --color-tick: var(--tick);
+  --color-section-ink: var(--section-ink);
+
+  /* ── Type ladder (UI review 2026-10-20 · F2) ─────────────────────────────
+     EIGHT steps, one role each. The old scale declared 12/16/23/33/44/72 and
+     the UI ignored it: 125 arbitrary text-[Npx] declarations across 13 sizes,
+     eight of them used exactly once. A scale where every step is used once is
+     not a scale — it is eleven separate decisions.
+
+       label        11  caps only (.eyebrow) — never lowercase
+       caption      12  dates, legal, badges, kbd, metadata
+       meta         13  dense table meta, section actions
+       ui           15  secondary UI copy, card descriptions
+       body         16  prose and form values
+       card-heading 18  card and section titles
+       display      24  page title (PageHeader)
+       view-display 32  view headline (landing / hero bands)
+
+     RULES: no size below 12px unless it is an uppercase label; never more
+     than three sizes on one surface. Legacy token names are kept so existing
+     call sites keep compiling. */
+  --text-caption: 12px;
+  --text-caption--line-height: 1.5;
+  --text-caption--letter-spacing: 0.01em;
+  --text-nav: 16px;
+  --text-nav--line-height: 1.4;
+  --text-nav--letter-spacing: 0px;
+  --text-brand-nav: 18px;
+  --text-brand-nav--line-height: 1.4;
+  --text-brand-nav--letter-spacing: 0.54px; /* +0.03em small-text tracking */
+  --text-meta: 13px;
+  --text-meta--line-height: 1.5;
+  --text-meta--letter-spacing: 0px;
+  --text-ui: 15px;
+  --text-ui--line-height: 1.5;
+  --text-ui--letter-spacing: 0px;
+  --text-body: 16px; /* legacy name kept */
+  --text-body--line-height: 1.55; /* enterprise legibility */
+  --text-body--letter-spacing: 0px;
+  --text-section-label: 18px; /* was 23 — folds into the card-heading step */
+  --text-section-label--line-height: 1.35;
+  --text-section-label--letter-spacing: -0.005em;
+  --text-card-heading: 18px; /* was 33 — a card title is not a display */
+  --text-card-heading--line-height: 1.35;
+  --text-card-heading--letter-spacing: -0.005em;
+  --text-display: 24px; /* was 44 — this is the PAGE TITLE step */
+  --text-display--line-height: 1.25;
+  --text-display--letter-spacing: -0.01em;
+  --text-view-display: 32px; /* the view headline step */
+  --text-view-display--line-height: 1.15;
+  --text-view-display--letter-spacing: -0.015em;
+  --text-hero-display: 44px; /* was 72 — reserved for editorial surfaces */
+  --text-hero-display--line-height: 1.05;
+  --text-hero-display--letter-spacing: -0.02em;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Brand colors as Tailwind utilities (legacy names kept for call sites).
+     Bevel named surfaces/inks point at the :root/.dark variables so the
+     utilities (bg-fog, bg-cloud, text-ink, …) follow the theme — Task 35. */
+  --color-tangerine: #1591dc; /* RMIS Electric Blue (name kept for call sites) */
+  --color-ink: var(--midnight-ink);
+  --color-graphite: var(--graphite);
+  --color-slate-dark: var(--deep-slate);
+  --color-carbon: var(--carbon);
+  --color-stone: var(--stone);
+  --color-pebble: var(--pebble);
+  --color-ash: var(--ash);
+  --color-fog: var(--fog);
+  --color-snow: var(--snow);
+  --color-dusty-rose: var(--dusty-rose);
+  --color-divider: var(--divider);
+
+  /* Bevel named surfaces & accents as Tailwind utilities */
+  --color-paper: var(--snow);
+  --color-cloud: var(--cloud);
+  --color-charcoal: var(--carbon);
+  --color-body-gray: var(--body-gray); /* Spec Body Gray — 4.56:1 on Paper White (AA). Small text on Cloud surfaces uses stone. */
+  --color-metric-blue: var(--brand-600); /* TEXT role — 5.45:1 on white (F1) */
+  --color-brand-graphic: var(--brand-500); /* GRAPHIC role — rings, dots, series */
+  --color-recovery-green: #2f9e57; /* F8: one green family — the chart series,
+                                     the Shortlisted stage and the category
+                                     accent all ride the same value. */
+  --color-signal-gold: #ffca00;
+  --color-sleep-lilac: #b9a6ff;
+  --color-coral-signal: #ffab94;
+
+  /* Jeton-era utility names — retuned to the enterprise-minimal system.
+     --color-signal stays the single accent; the old category accents
+     (coral/cobalt/citrus/mint) now resolve to neutral or functional
+     equivalents so stray call sites can never reintroduce rainbow chrome. */
+  --color-signal: #1591dc; /* THE single accent (graphics role) */
+  --color-wash: var(--wash); /* neutral subtle surface */
+  --color-accent-wash: var(--accent-wash); /* pale accent surface — active states */
+  --color-brand-tint: var(--brand-tint); /* rgba(brand,0.05) input wash */
+  --color-brand-glass: var(--brand-glass); /* accent border wash */
+  --color-coral-red: #a8432f; /* functional bad-red (decorative coral retired) */
+  --color-cobalt: #1591dc; /* collapsed into the accent */
+  --color-emerald-accent: #2f9e57; /* functional ok-green (chart series) */
+  --color-citrus-wash: #edf3f9;
+  --color-mint-wash: #edf3f9;
+
+  /* Hero atmosphere — retired: the flat canvas IS the hero surface. */
+  --color-hero-sky: #fafafa;
+  --color-hero-warm: #ffffff;
+
+  /* Status colors as Tailwind utilities */
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-success: var(--ok); /* reui stepper/badge success aliases the RMIS ok green */
+  --color-neutral-ui: var(--neutral);
+  --color-neutral-bg: var(--neutral-bg);
+
+  /* Data-viz series */
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+  --color-viz-4: var(--viz-4);
+  --color-viz-5: var(--viz-5);
+
+  /* Radii — ONE consistent scale (enterprise-minimal contract):
+       micro       4px → rounded-xs/sm: tooltips, ticks, kbd
+       control     8px → rounded-md/lg/xl: buttons, inputs, selects, search
+                      fields, rail items, wells — one radius, zero drift
+       surface    12px → rounded-2xl: cards, panels, dialogs, hero bands
+       imagery    14px → rounded-3xl (photos/illustration only)
+     Capsules stay rounded-full BY DESIGN — status pills, chips, avatars. */
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 14px;
+  --radius-4xl: 16px;
+  --radius-nav: 8px;
+  --radius-dialog-card: 12px;
+  --radius-dialog-small: 12px;
+  --radius-dialog-badge: 9999px;
+  --radius-dialog-button: 8px;
+  --radius-dialog-overlay: 12px;
+  --radius-dialog-inner: 12px;
+
+  /* Elevation — flat by default. Content cards separate from the canvas
+     with their HAIRLINE BORDER (--shadow-lift is now a 1px ring, not a
+     shadow); e1-e4 remain as quiet NEUTRAL micro-elevation for transient
+     layers only (menus, tooltips, dialogs, drag). No colored shadows. */
+  --shadow-e1: 0 1px 2px rgba(24, 24, 27, 0.05);
+  --shadow-e2: 0 1px 3px rgba(24, 24, 27, 0.07);
+  --shadow-e3: 0 4px 12px -4px rgba(24, 24, 27, 0.1);
+  --shadow-e4: 0 12px 32px -12px rgba(24, 24, 27, 0.16);
+  /* THE content-card separation — a hairline ring, not a shadow (flat) */
+  --shadow-lift: 0 0 0 1px var(--border);
+  /* Transient floating layers — neutral, quiet */
+  --shadow-float-brand: 0 8px 24px -8px rgba(24, 24, 27, 0.14), 0 2px 6px rgba(24, 24, 27, 0.05);
+  /* Floating imagery lift (community/carousel cards) */
+  --shadow-image-lift: 0 1px 8px rgba(24, 24, 27, 0.12);
+  /* Elevated floating cards (QR-style prompts) */
+  --shadow-float: 0 4px 16px rgba(24, 24, 27, 0.12);
+  /* White inset glows — retired; kept as neutral no-ops for legacy call sites */
+  --inset-shadow-subtle: none;
+  --inset-shadow-subtle-2: none;
+  --inset-shadow-lg: none;
+  --shadow-cta: 0 1px 2px rgba(24, 24, 27, 0.08);
+  --shadow-cta-hover: 0 2px 8px rgba(24, 24, 27, 0.12);
+  --shadow-dialog-subtle: 0 1px 2px rgba(24, 24, 27, 0.08);
+  --shadow-dialog-button: 0 1px 2px rgba(24, 24, 27, 0.04);
+  --shadow-dialog-fade: none;
+  --color-invert-foreground: var(--invert-foreground);
+  --color-invert: var(--invert);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning: var(--warning);
+  --color-info-foreground: var(--info-foreground);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    background: var(--background);
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0; /* no global tightening — tracking is positive at the extremes */
+  }
+  /* MERMS mobile hardening: consistent font scaling across orientations and
+     no gray flash boxes on taps (enterprise feel on touch devices). */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Paper White canvas — no ambient mesh. Bevel keeps the shell monochrome;
+     atmosphere belongs to hero visuals (Hero Sky gradient), not the page. */
+  /* Enterprise a11y: visible keyboard focus everywhere (RMIS Electric Blue).
+     No border-radius override — a focused pill stays a capsule; the outline
+     hugs each element's own silhouette. */
+  :focus-visible {
+    outline: 2px solid #1591dc;
+    outline-offset: 2px;
+  }
+  .dlg-cta:focus-visible {
+    outline-color: #1591dc;
+  }
+}
+
+/* ── Enterprise heading voice ─────────────────────────────────────────────
+   One typeface, one heading treatment: Manrope weight 600, static (never
+   animated), tight neutral-ink tracking. Hierarchy comes from size and
+   weight discipline — not boldness inflation or chromatic effects. */
+.font-display {
+  font-family: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.text-display-hero {
+  font-family: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(36px, 5vw, 60px); /* restrained editorial display step */
+  line-height: 1.05; /* tight, static leading */
+  letter-spacing: -0.02em;
+  color: var(--midnight-ink);
+}
+/* Short-viewport laptops (incl. browser zoom): step the hero headline down
+   so the frontpage explorer keeps room for the job board without the footer
+   crowding the first screen. */
+@media (max-height: 860px) {
+  .text-display-hero {
+    font-size: clamp(32px, 4vw, 48px);
+  }
+}
+/* ── Section header ────────────────────────────────────────────────────────
+   The 5×22px accent tick bar followed by the 600-weight ink heading. Used
+   by page headers and section titles across every view — the one accent
+   moment per header, always static, always readable. */
+.section-tick {
+  height: 22px;
+  width: 5px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--tick);
+}
+.section-heading {
+  font-family: var(--font-manrope), -apple-system, BlinkMacSystemFont, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--section-ink);
+}
+.dark .section-heading {
+  color: var(--foreground);
+}
+
+/* ── Surfaces ─────────────────────────────────────────────────────────────── */
+
+/* Gray well card: pale neutral surface, 12px radius, NO border,
+   NO shadow — the tinted surface itself separates it from the canvas. */
+.dlg-card {
+  position: relative;
+  background: var(--cloud);
+  border-radius: 12px;
+}
+/* White variant — THE content card: white, 12px radius (surface step),
+   separated by its HAIRLINE BORDER. Flat: no shadow anywhere. */
+.dlg-card-plain {
+  background: var(--snow);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+/* Night: the same hairline separation on the graphite canvas. */
+.dark .dlg-card-plain {
+  border-color: var(--border);
+}
+
+/* ── Merged profile wizard (profile-view, lg+): ONE card holds the page
+   header, the Profile Progress rail (left) and the bordered form panel
+   (right) — the reference wizard anatomy. Below lg the class is inert: the
+   mobile strip and the SectionCards' own chrome own the phone layout. */
+@media (min-width: 1024px) {
+  .profile-wizard {
+    background: var(--snow);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lift);
+  }
+  .dark .profile-wizard {
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  /* The active section's SectionCard surrenders its own card chrome inside
+     the panel — the bordered panel is the single form container (exactly the
+     direct-child chain sectionsRef > wrapper > keyed fade div > Card). */
+  .profile-wizard-body > div > div > [data-slot="card"] {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    border-radius: 0;
+  }
+  /* Panel header gets the reference design's title → description → divider
+     anatomy (CardHeader has no divider of its own). */
+  .profile-wizard-body > div > div > [data-slot="card"] > [data-slot="card-header"] {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--divider);
+  }
+}
+
+/* Hover-separation utility (opt-in) — hairline deepen + quiet shadow,
+   never a translate or colored glow */
+.lift {
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.lift:hover {
+  border-color: #c3d2e4;
+  box-shadow: var(--shadow-e2);
+}
+.dark .lift:hover {
+  border-color: #3d4a5d;
+}
+
+/* Command bar — solidified: the enterprise top bar is a flat surface with a
+   hairline bottom border (blur chrome retired). */
+.glass {
+  background: var(--snow);
+}
+
+/* Hero backdrop — retired: the flat canvas IS the hero surface. */
+.hero-sky {
+  background: var(--background);
+}
+.dark .hero-sky {
+  background: var(--background);
+}
+
+/* ── Institutional gradient blue canvas (user directive 2026-11-26; replica
+   layering 2026-11-30) ──────────────────────────────────────────────────
+   The reference screening mock's canvas, pixel-sampled from the upload:
+   a pale institutional blue base with a deeper sky wedge pinned to the
+   top-right corner (#d7e6fb), a soft echo in the bottom-right (#dbe9fc),
+   and a light wash sweeping the top-center. This is THE main background
+   of the entire system — desktop and the mobile frontpage share the SAME
+   canvas (user directive: one wash everywhere). background-image OVER the
+   bg-workspace color so shells can carry both utilities
+   (`bg-workspace workspace-canvas`); dark mode drops the layers (the night
+   --workspace stays flat graphite). */
+.workspace-canvas {
+  background-image:
+    radial-gradient(1150px 720px at 97% -14%, #d7e6fb 0%, rgba(215, 230, 251, 0) 62%),
+    radial-gradient(950px 640px at 104% 112%, #dbe9fc 0%, rgba(219, 233, 252, 0) 58%),
+    radial-gradient(1500px 900px at 30% -22%, #f3f8fd 0%, rgba(243, 248, 253, 0) 62%),
+    linear-gradient(180deg, #f0f5fc 0%, #eaf1fb 48%, #e7eefb 100%);
+}
+.dark .workspace-canvas {
+  background-image: none;
+}
+
+/* Replica font — the reference screening mock's UI voice (Inter), loaded
+   beside the system Manrope and scoped to the screening workspace so the
+   page reads exactly like the mock. Everything else keeps the Manrope
+   system voice. */
+.font-inter {
+  font-family: var(--font-inter), var(--font-manrope), ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+/* Fit-to-screen panel grid (AI Screening, lg+): the single row is EXACTLY
+   the grid's height — minmax(0,1fr) so the panels' own content (a long
+   candidate list) can never inflate the track. The three panes scroll
+   INTERNALLY; the page itself never scrolls. Implemented as a plain utility
+   class (not a Tailwind arbitrary value) so the minmax() survives every
+   pipeline byte-for-byte. */
+@media (min-width: 1024px) {
+  .fit-grid-rows {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+/* Light rail — Bevel white navigation surface */
+.rail {
+  background: linear-gradient(180deg, var(--rail-bg-top) 0%, var(--rail-bg-bottom) 100%);
+  border-right: 1px solid var(--rail-border);
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+
+/* Primary button: brand-600 fill, white ink, the ONE 8px control radius,
+   500 weight, +0.01em tracking. Hover steps to brand-700. NO drop shadow
+   and NO translate motion — elevation and movement never sit on buttons.
+   F1 (UI review 2026-10-20): the fill sits one step deeper than #1591dc
+   because white ink on #1591dc is 3.43:1 — below AA; brand-600 is 5.45:1.
+   The bright #1591dc lives in the GRAPHIC role (rings, rail indicator,
+   stage dots, chart series). Capsules stay reserved for status pills. */
+.dlg-cta {
+  position: relative;
+  background: var(--brand-600);
+  color: #ffffff;
+  border-radius: var(--radius-control);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: background 160ms ease;
+}
+.dlg-cta:hover {
+  background: var(--brand-700);
+}
+.dlg-cta:active {
+  background: var(--brand-700);
+}
+/* Night: the fill stays BRIGHT and the ink inverts — dark text on #1591dc is
+   5.04:1, where white would be 3.43:1. Also the right look on graphite. */
+.dark .dlg-cta {
+  background: var(--brand-500);
+  color: var(--primary-foreground);
+}
+.dark .dlg-cta:hover {
+  background: var(--primary-hover);
+}
+.dark .dlg-cta:active {
+  background: var(--primary-hover);
+}
+/* Semantic solid CTAs — decision buttons wear the EXACT functional color of
+   the pipeline status they produce (Shortlist → --ok green, the Shortlisted
+   pill color; Not Shortlisted → --bad red, the Rejected pill color), so the
+   action and its outcome status read as one. Geometry/typography mirror
+   .dlg-cta; hover darkens; no drop shadow, no translate. */
+.dlg-cta-ok {
+  position: relative;
+  background: var(--ok);
+  color: #ffffff;
+  border-radius: var(--radius-control);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: background 160ms ease;
+}
+.dlg-cta-ok:hover {
+  background: #17602f;
+}
+.dlg-cta-ok:active {
+  background: #17602f;
+}
+.dlg-cta-bad {
+  position: relative;
+  background: var(--bad);
+  color: #ffffff;
+  border-radius: var(--radius-control);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: background 160ms ease;
+}
+.dlg-cta-bad:hover {
+  background: #8a3626;
+}
+.dlg-cta-bad:active {
+  background: #8a3626;
+}
+/* Dark mode: --ok/--bad flip to light text-tones, so the solid fills become
+   their tinted dark surfaces (the same recipe as the status pills) with the
+   functional color as ink. */
+.dark .dlg-cta-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.dark .dlg-cta-ok:hover {
+  background: #1a3323;
+}
+.dark .dlg-cta-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.dark .dlg-cta-bad:hover {
+  background: #452015;
+}
+.dlg-ghost {
+  background: var(--snow);
+  color: var(--midnight-ink);
+  border-radius: var(--radius-control);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--divider);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.dlg-ghost:hover {
+  background: var(--fog);
+  border-color: #c3d2e4;
+}
+/* Destructive / positive ghost variants (buttons.ts ghostBadModifier /
+   ghostOkModifier). UNLAYERED tokens, not utility overrides — appended to
+   .dlg-ghost they win by source order (a layered text-[var(--bad)] utility
+   would lose to .dlg-ghost's color), and standalone (AlertDialogAction)
+   they fully style the control themselves. */
+.dlg-ghost-bad {
+  background: var(--snow);
+  color: var(--bad);
+  border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent);
+}
+.dlg-ghost-bad:hover {
+  background: var(--bad-bg);
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+}
+.dlg-ghost-ok {
+  background: var(--snow);
+  color: var(--ok);
+  border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
+}
+.dlg-ghost-ok:hover {
+  background: var(--ok-bg);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+/* Dashed ghost — the "Add additional entry" affordance at the foot of the
+   profile credential sections (02 Education … 06 Awards). Same snow fill /
+   ink / radius as .dlg-ghost, but a DASHED rule: an additive slot rather
+   than a control (unlayered token, not a utility override — .dlg-ghost's
+   border shorthand would beat a layered border-dashed utility). */
+.dlg-ghost-dashed {
+  background: var(--snow);
+  color: var(--midnight-ink);
+  border-radius: var(--radius-control);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border: 1px dashed var(--divider);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.dlg-ghost-dashed:hover {
+  background: var(--fog);
+  border-color: #c3d2e4;
+}
+/* Pills/badges/tags: true capsules */
+.dlg-pill {
+  border-radius: 9999px;
+}
+.dlg-input {
+  border-radius: var(--radius-control); /* control step — see --radius-control */
+  background: var(--snow);
+  border: 1px solid var(--input);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.dlg-input::placeholder {
+  color: var(--ash);
+}
+.dlg-input:focus {
+  border-color: var(--brand-500);
+  box-shadow: 0 0 0 3px rgba(21, 145, 220, 0.12); /* quiet brand focus, no heavy border */
+}
+/* ── Tinted icon chips (flat pale tints — Bevel metric accents) ───────────── */
+
+.chip {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 8px; /* MERMS well/chip step */
+}
+/* amber and gold are the SAME chip (gold is reached dynamically via
+   `chip-${tone}` composition, e.g. the profile-completion banner) — one
+   shared rule so the two names can never drift apart again. Chip tones map
+   to the FUNCTIONAL status system: amber/gold = warn, emerald = ok,
+   rose = bad, blue = info, ink = accent fill, tangerine/plum = neutral.
+   Decorative rainbow chips are retired. */
+.chip-amber,
+.chip-gold {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.chip-blue {
+  /* Pale accent chip — the quiet "informational" chip (accent-tinted tile
+     with the readable accent ink). Complements chip-ink (solid accent fill)
+     without spending the fill on a passive tile. Rides --info (5.45:1). */
+  background: var(--info-bg);
+  color: var(--info);
+}
+.chip-emerald {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.chip-rose {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+/* Tangerine — neutralized to the informational accent chip. */
+.chip-tangerine {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.chip-slate {
+  background: var(--neutral-bg);
+  color: var(--neutral);
+}
+.chip-ink {
+  background: var(--brand-600);
+  color: #ffffff;
+}
+.chip-plum {
+  background: var(--neutral-bg);
+  color: var(--neutral);
+}
+
+/* Monogram avatar — flat accent identity mark with white ink.
+   F1: brand-600 carries small white initials at 5.45:1 (the old gradient
+   ramp had stops below AA). */
+.monogram {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--brand-600);
+  color: #ffffff;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+.monogram-warm {
+  background: var(--brand-700);
+  color: #ffffff;
+}
+
+/* ── Enterprise polish additions ─────────────────────────────────────────── */
+
+/* Institutional micro-label — the Bevel eyebrow: stat ledgers, rail group
+   labels, card eyebrows. 11px caps, stone, one letterspacing across the app
+   so micro-typography never drifts between hand-rolled call sites. */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+/* Numerals: every value, date, currency, table metric */
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* ── Read-only preview spec-sheet (preview-kit.tsx) ──────────────────────
+   Cells carry their own border-b; the wrapper only rounds/clips. When the
+   grid opts into vertical dividers (.pg-divided), every LEFT-column cell
+   (odd child index) draws its right divider — only safe on grids without
+   full-width cells, which would shift the odd/even column parity. */
+.pg-divided > *:nth-child(odd) {
+  /* phones: single column, no vertical dividers */
+  border-right: 0;
+}
+@media (min-width: 640px) {
+  .pg-divided > *:nth-child(odd) {
+    border-right: 1px solid var(--border);
+  }
+}
+
+/* Focus ring utility for custom interactive elements. NO border-radius
+   here: a focused element must keep its own silhouette — the radius used
+   to snap capsules (9999px) and 12px buttons to 8px rectangles while
+   focused. The outline follows the element's real radius instead. */
+.focus-ring:focus-visible {
+  outline: 2px solid #1591dc;
+  outline-offset: 2px;
+}
+
+/* Touch-target extension (UI review 2026-10-20 · F4).
+   Compact controls (36px row actions, 32px icon buttons) keep their visual
+   size on pointer:fine, but on a coarse pointer the HIT AREA grows to 44px
+   without moving a single pixel of layout. Use on any control whose visual
+   box is below 44px. */
+.tap-44 {
+  position: relative;
+}
+@media (pointer: coarse) {
+  .tap-44::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+  }
+}
+
+/* Skeleton shimmer. Lives in @layer components so call-site radius
+   utilities (rounded-full avatars, rounded-2xl kanban cards, the Skeleton
+   primitive's rounded-sm) win over the 12px default — unlayered, the
+   default silently overrode them and every avatar skeleton rendered as a
+   12px squircle. */
+@layer components {
+  .skel {
+    position: relative;
+    overflow: hidden;
+    background: #e3edf7;
+    border-radius: 8px;
+  }
+}
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: skel-sweep 1.4s ease-in-out infinite;
+}
+@keyframes skel-sweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Status pill variants (icon + tinted bg) — true Bevel capsules.
+   Accessibility: state never rides on hue alone — every pill carries a
+   shape-coded stroke glyph drawn as a clean 24px Lucide-geometry SVG
+   (ok=check · warn=clock · bad=x · info=(i) · neutral=minus) masked to
+   currentColor. No enclosing disc — just the professional stroke icon.
+   QA 2026-02: the old info=send paper-plane read as "send message" on
+   Applied / Under Review chips — the info family now speaks (i), matching
+   the AnimatedBadge and StatusDot glyphs; pipeline STAGES re-point their
+   glyphs via STAGE_GLYPH (lib/status-ui) instead. */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  /* Cap at the containing box: dynamic labels (custom role names, humanized
+     actions) must clip at the pill edge — never paint over adjacent cells or
+     controls. Pair with a `title` at long-label call sites. */
+  max-width: 100%;
+  overflow: hidden;
+}
+.status-pill::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  flex: none;
+  background: currentColor;
+  -webkit-mask: var(--pill-icon) center / contain no-repeat;
+  mask: var(--pill-icon) center / contain no-repeat;
+}
+.status-pill.status-ok {
+  --pill-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12.6 4.5 4.5L19 7.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.status-pill.status-warn {
+  --pill-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9.2' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M12 7.4V12l3.4 2' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.status-pill.status-bad {
+  --pill-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 6.6l10.8 10.8M17.4 6.6 6.6 17.4' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.status-pill.status-info {
+  --pill-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9.2' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M12 11.1v4.7' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M12 7.9h.01' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  background: var(--info-bg);
+  color: var(--info);
+}
+.status-pill.status-neutral {
+  --pill-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12h13' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background: var(--neutral-bg);
+  color: var(--neutral);
+}
+
+/* Icon status chips — tinted disc + clean Lucide-geometry stroke glyph.
+   Same icon language as the status pills (check/clock/x/info/minus) so
+   every status marker across the system agrees on shape AND hue. Tinted
+   bg + colored icon (no solid discs) — QA 2026-02: proper professional
+   icon treatment, no bare dots, no muddy disc-in-disc glyphs. */
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 100px;
+  flex: none;
+  background: var(--neutral-bg);
+  color: var(--neutral);
+}
+.status-dot svg {
+  width: 62%;
+  height: 62%;
+}
+.status-dot.dot-ok { background: var(--ok-bg); color: var(--ok); }
+.status-dot.dot-warn { background: var(--warn-bg); color: var(--warn); }
+.status-dot.dot-bad { background: var(--bad-bg); color: var(--bad); }
+.status-dot.dot-info { background: var(--info-bg); color: var(--info); }
+.status-dot.dot-neutral { background: var(--neutral-bg); color: var(--neutral); }
+
+/* ----------------------------------------------------------------------------
+   BEUI AnimatedBadge — syncing-state loop, CSS-compositor owned.
+   The JS motion loop committed its single-turn spin to the final frame
+   (spinner froze at rotate(360deg) ≡ 0° with zero running WAAPI tracks), so
+   the repeating motion now lives in CSS: the loading glyph turns one
+   revolution per second (Tailwind `animate-spin` on the icon wrapper) and the
+   tint overlay breathes on a 1.6s ease-in-out loop. Compositor-driven loops
+   are engine-guaranteed to repeat — they cannot commit-and-stop.
+   -------------------------------------------------------------------------- */
+@keyframes badge-pulse {
+  0%, 100% { transform: scale(0.94); opacity: 0.08; }
+  50% { transform: scale(1.08); opacity: 0.16; }
+}
+.badge-pulse {
+  animation: badge-pulse 1.6s ease-in-out infinite;
+  opacity: 0.1;
+}
+
+/* Long-list scrollbars (subtle, neutral) */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #c7d5e6 transparent;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: #c7d5e6;
+  border-radius: 100px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Chrome-free scroll container (Screening dossier tablist, user QA
+   2026-11-26): the strip stays scrollable (wheel / trackpad / touch) but
+   never paints a scrollbar bar — the visible bar next to the nav read as
+   page chrome. Overflow-y is pinned to hidden so a stray sub-pixel (the
+   old underline's -bottom-px) can never resurrect the bar on Windows. */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overflow-y: hidden;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Desktop page scroller (user QA 2026-11-27 — "the navigations has scrollbar"):
+   when a viewport falls under the screening fit floor the PAGE scrolls, and
+   the root scroller used to paint the classic arrowed Windows bar next to
+   the nav — read as broken chrome. The root scrollbar now wears the same
+   subtle neutral styling as .scroll-thin (no arrows, quiet 8px thumb).
+   Mobile keeps its hide-everything rule below; ≥sm only styles, never hides. */
+@media (min-width: 640px) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: #c7d5e6 transparent;
+  }
+  html::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  html::-webkit-scrollbar-thumb {
+    background: #c7d5e6;
+    border-radius: 100px;
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    background: #b3c6db;
+  }
+  html::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+/* ============================================================================
+   Mobile view: overlay-style scrolling (space-free scrollbars).
+   Real phones draw transient overlay scrollbars that never reserve layout
+   space; desktop engines still render classic scrollbars that eat ~15px on
+   the right of the page and squeeze every form/modal opened at a mobile
+   viewport. Below the sm breakpoint we hide scrollbars entirely — scrolling
+   itself is untouched (touch, wheel, trackpad) — so forms use their full
+   width, matching native mobile behavior.
+   ========================================================================= */
+@media (max-width: 639.98px) {
+  *,
+  *::before,
+  *::after {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+  /* Radix scroll-lock gap compensation is pointless once no classic
+     scrollbar exists — never pad the page while a dialog is open. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+  }
+}
+
+/* Rich-text content rendering (job descriptions etc.) */
+.rich-text p {
+  margin: 0 0 0.75em;
+  line-height: 1.6;
+}
+.rich-text ul,
+.rich-text ol {
+  margin: 0 0 0.75em 1.25em;
+  line-height: 1.6;
+}
+.rich-text ul {
+  list-style: disc;
+}
+.rich-text ol {
+  list-style: decimal;
+}
+.rich-text strong {
+  color: var(--midnight-ink);
+  font-weight: 500;
+}
+.rich-text a {
+  color: var(--midnight-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Task 25 — Competency Requirements rich editor pane (forms/rich-editor.tsx). The
+   contentEditable surface reuses the .rich-text content treatment so the
+   editor reads exactly like the rendered posting section, plus an
+   :empty::before placeholder. */
+.rich-editor-pane p {
+  margin: 0 0 0.75em;
+  line-height: 1.6;
+}
+.rich-editor-pane ul,
+.rich-editor-pane ol {
+  margin: 0 0 0.75em 1.25em;
+  line-height: 1.6;
+}
+.rich-editor-pane ul {
+  list-style: disc;
+}
+.rich-editor-pane ol {
+  list-style: decimal;
+}
+.rich-editor-pane strong {
+  color: var(--midnight-ink);
+  font-weight: 600;
+}
+.rich-editor-pane u {
+  text-underline-offset: 2px;
+}
+.rich-editor-pane:empty::before,
+.rich-editor-pane > br:only-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Hairline table polish — RETIRED (Task 17, user 2026-10-30): the staff
+   tables are the exact beui template block now (beui.dev/r/table-async); the
+   .table-card shell and its thead override no longer have any call site.
+   The template styles its own header and rows. */
+
+/* ── Dark mode sweeps (Task 35) ──────────────────────────────────────────────
+   Unlayered (beats Tailwind's layered utilities): dark-theme patches for the
+   handful of call sites that pin literal light values instead of tokens. */
+
+/* Tinted icon chips — the dark block rides the same functional tokens, so
+   these overrides simply re-point at the dark status tints. */
+.dark .chip-amber,
+.dark .chip-gold {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.dark .chip-emerald {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.dark .chip-rose {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.dark .chip-tangerine,
+.dark .chip-blue {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.dark .chip-slate,
+.dark .chip-plum {
+  background: var(--neutral-bg);
+  color: var(--neutral);
+}
+
+/* Skeleton shimmer — night surface + soft moonlight sweep */
+.dark .skel {
+  background: #252e3a;
+}
+.dark .skel::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+}
+
+/* Rich text ink */
+.dark .rich-text strong,
+.dark .rich-text a {
+  color: var(--midnight-ink);
+}
+
+/* Hardcoded-light utility sweep — the few components that pin literal white
+   fills / pale hex borders instead of tokens follow the night surfaces. */
+.dark .bg-white {
+  background-color: var(--snow);
+}
+.dark .bg-white\/45 {
+  background-color: color-mix(in srgb, var(--snow) 45%, transparent);
+}
+.dark .bg-white\/60 {
+  background-color: color-mix(in srgb, var(--snow) 60%, transparent);
+}
+.dark .bg-white\/70 {
+  background-color: color-mix(in srgb, var(--snow) 70%, transparent);
+}
+.dark .bg-white\/80 {
+  background-color: color-mix(in srgb, var(--snow) 80%, transparent);
+}
+.dark .border-\[\#dfe6f0\] {
+  border-color: var(--border);
+}
+.dark .hover\:bg-\[\#e1e8f3\]:hover {
+  background-color: color-mix(in srgb, var(--accent) 70%, var(--snow) 30%);
+}
+
+/* ============================================================================
+   UploadCN (shadcn registry @uploadcn/folder-upload) — cn-upload-* semantic
+   classes, "nova" style (the uploadcn docs default). Required by the official
+   src/components/ui/upload.tsx + src/components/folder-upload.tsx blocks.
+   Source: uploadcn registry styles (style-nova.css), unwrapped for this file.
+   ============================================================================ */
+@layer components {
+  .cn-upload-dropzone {
+    @apply rounded-xl;
+  }
+
+  .cn-upload-dropzone-size-sm {
+    @apply gap-2.5 p-4;
+  }
+
+  .cn-upload-dropzone-size-default {
+    @apply gap-3 px-6 py-8;
+  }
+
+  .cn-upload-dropzone-size-lg {
+    @apply gap-4 px-8 py-12;
+  }
+
+  .cn-upload-dropzone-media-icon {
+    @apply bg-muted text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg:not([class*='size-'])]:size-4;
+  }
+
+  .cn-upload-dropzone-title {
+    @apply text-sm font-medium tracking-tight;
+  }
+
+  .cn-upload-dropzone-description {
+    @apply text-sm/relaxed;
+  }
+
+  .cn-upload-item {
+    @apply rounded-lg text-sm;
+  }
+
+  .cn-upload-item-size-default {
+    @apply gap-2.5 px-3 py-2.5;
+  }
+
+  .cn-upload-item-size-sm {
+    @apply gap-2.5 px-3 py-2.5;
+  }
+
+  .cn-upload-item-size-xs {
+    @apply gap-2 px-2.5 py-2;
+  }
+
+  .cn-upload-item-media {
+    @apply size-10 rounded-sm group-data-[size=sm]/upload-item:size-8 group-data-[size=xs]/upload-item:size-6;
+  }
+
+  .cn-upload-item-title {
+    @apply text-sm leading-snug font-medium;
+  }
+
+  .cn-upload-item-description {
+    @apply text-sm leading-normal;
+  }
+
+  .cn-upload-progress {
+    @apply h-1 rounded-full;
+  }
+
+  .cn-upload-modal {
+    @apply ring-foreground/10 rounded-xl text-sm ring-1;
+  }
+
+  .cn-upload-modal-body {
+    @apply gap-4 p-4;
+  }
+
+  .cn-upload-modal-title {
+    @apply text-base leading-none font-medium;
+  }
+
+  .cn-upload-modal-description {
+    @apply text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3;
+  }
+
+  .cn-upload-popover {
+    @apply ring-foreground/10 rounded-lg p-2.5 text-sm shadow-md ring-1;
+  }
+
+  .cn-upload-tabs-list {
+    @apply rounded-lg p-[3px] h-8;
+  }
+
+  .cn-upload-tabs-trigger {
+    @apply rounded-md text-sm font-medium;
+  }
+
+  .cn-upload-table-head {
+    @apply h-10 px-2;
+  }
+
+  .cn-upload-table-cell {
+    @apply p-2;
+  }
+
+  .cn-upload-card {
+    @apply ring-foreground/10 bg-card text-card-foreground gap-(--card-spacing) rounded-xl text-sm ring-1 [--card-spacing:--spacing(4)] p-(--card-spacing);
+  }
+
+  .cn-upload-card-title {
+    @apply text-base leading-snug font-medium;
+  }
+
+  .cn-upload-card-description {
+    @apply text-muted-foreground text-sm;
+  }
+
+  .cn-upload-chip {
+    @apply rounded-4xl;
+  }
+}
+
+/* Task 17 — end of retired table polish marker */
+
+/* Reui Attachment title shimmer — the attachment.tsx primitive marks the
+   file name with `shimmer` while state=uploading/processing. A soft sheen
+   sweeps across the label; currentColor keeps it legible in light + dark,
+   and reduced-motion users get a static label. */
+@utility shimmer {
+  background-image: linear-gradient(
+    100deg,
+    currentColor 40%,
+    color-mix(in oklab, currentColor 30%, transparent) 50%,
+    currentColor 60%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer-sweep 1.8s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

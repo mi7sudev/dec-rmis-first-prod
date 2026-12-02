@@ -1,0 +1,40 @@
+# ============================================================================
+# RMIS — PUBLIC door (applicants + the owner's remote-monitoring account)
+# recruitment.bakalmirdc.site :443 (automatic TLS) → RMIS on 127.0.0.1:3000
+#
+# CONTRACT: header_up X-Forwarded-For {remote_host} OVERWRITES the header with
+# the socket IP. Never append — the app classifies the staff tier by the LAST
+# XFF entry, so an appending proxy would let clients spoof intranet membership
+# with a hand-crafted X-Forwarded-For chain. See DEPLOYMENT.md §0.3.
+#
+# DOOR LAW (INTRANET_ENFORCEMENT=on): this door serves applicants freely, but
+# a staff-tier sign-in from here is refused UNLESS the account's dynamic role
+# carries access.remote — the owner's 4ye0nM3 (Auditor) monitoring account is
+# the only such account. Every such sign-in is audited "remote access from a
+# public network". See src/lib/auth.ts (roleMaySignRemote) + DEPLOYMENT.md §0.3.
+#
+# The domain is fronted by the Cloudflare edge (DNS A record → office public
+# IP). Caddy's Let's Encrypt HTTP-01 challenge answers through the edge
+# (Cloudflare forwards /.well-known/acme-challenge to the origin); keep the
+# zone's SSL mode at "Full" so the edge talks HTTPS to this origin.
+# ============================================================================
+
+recruitment.bakalmirdc.site {
+	# Caddy obtains/renews the certificate automatically (Let's Encrypt).
+	# Set the ACME email here or globally via the `email` directive:
+	# email lets-email@mirdc.gov.ph
+
+	reverse_proxy 127.0.0.1:3000 {
+		header_up Host {host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	# Applicant document uploads (PDS, certificates — up to 10 MB files)
+	request_body {
+		max_size 12MB
+	}
+
+	encode gzip
+}
